@@ -107,7 +107,7 @@
     }
   }
 
-  // API: Web Audio API | Figma: Submission Confirmation & Staff Alert Banner | Heuristic: H1 Visibility of System Status
+  // API: Web Audio API | Figma: Screens 65, 17 | Heuristic: H1 Visibility of System Status
   var audioState = readStore(AUDIO_KEY, { enabled: true, volume: 0.75 });
   var audioCtx = null;
   var bannerEl = null;

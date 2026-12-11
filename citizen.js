@@ -22,7 +22,7 @@
     return canvas.toDataURL('image/jpeg', 0.6);
   }
 
-  // API: MediaDevices getUserMedia + Canvas 2D | Figma: Screen 01 Photo Capture | Heuristic: H5 Error Prevention
+  // API: MediaDevices getUserMedia + Canvas 2D | Figma: Screens 02, 69 | Heuristic: H5 Error Prevention
   function startCamera(key, videoId, statusId, onReady) {
     stopTracks(key, videoId);
     if (!window.isSecureContext) return setMsg(statusId, 'Camera requires HTTPS or localhost.', 'err');
@@ -38,7 +38,7 @@
     });
   }
 
-  // API: Geolocation API | Figma: Screen 02 Location Picker | Heuristic: H1 Visibility of System Status
+  // API: Geolocation API | Figma: Screens 62, 08 | Heuristic: H1 Visibility of System Status
   function locateUser(statusId, onPos) {
     if (!window.isSecureContext) return setMsg(statusId, 'Geolocation requires HTTPS or localhost.', 'err');
     if (!navigator.geolocation) return setMsg(statusId, 'Geolocation is not supported in this browser.', 'err');
@@ -53,7 +53,7 @@
     }, { enableHighAccuracy: true, timeout: 10000 });
   }
 
-  // API: Web Speech API | Figma: Screen 02 Voice Description | Heuristic: H7 Flexibility & Efficiency of Use
+  // API: Web Speech API | Figma: Screens 64, 70 | Heuristic: H7 Flexibility & Efficiency of Use
   function toggleSpeech(targetId, statusId, btnId, lang, interimId, timerId) {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (speech.rec) { speech.rec.stop(); return; }
