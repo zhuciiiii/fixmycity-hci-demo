@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FixMyCity — Staff Dashboard (HCI Demo)</title>
+  <link rel="stylesheet" href="./lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo-placeholder" data-org-short aria-label="Organisation placeholder logo">MBSJ</span>
+        <div>
+          <p class="brand-title">
+            FixMyCity — <span data-org-full>Majlis Bandaraya Subang Jaya</span>
+            <span class="staff-badge">Staff</span>
+          </p>
+          <p class="brand-sub">
+            <span class="disclaimer-pill">Academic prototype, not official</span>
+            <span class="small muted">Role-based access: staff view (demo, no real login)</span>
+          </p>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a class="nav-link" href="./index.html">Citizen app</a>
+        <a class="nav-link active-staff" href="./staff.html" aria-current="page">Staff dashboard</a>
+      </nav>
+      <div class="audio-controls">
+        <button id="audio-switch" class="switch-btn" type="button" role="switch" aria-checked="true">
+          <span class="switch-dot" aria-hidden="true"></span><span>Alert sounds</span>
+        </button>
+        <label class="vol-wrap" for="audio-volume">
+          <span>Vol</span>
+          <input id="audio-volume" type="range" min="0" max="100" value="75" aria-label="Alert volume">
+          <span id="audio-vol-label">75%</span>
+        </label>
+        <button id="btn-reset" class="btn btn-sm" type="button">Reset demo data</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="live-banner" aria-live="polite" aria-atomic="true">
+    <div id="live-banner-box" class="banner-box hidden"></div>
+  </div>
+
+  <main class="container-staff">
+    <!-- Live KPI Cards (one per lifecycle status, driven by filters) -->
+    <section class="kpi-grid" id="kpi-grid" aria-label="Report counts by status"></section>
+
+    <!-- Filters & Simulation Toolbar -->
+    <section class="card" aria-label="Filter and simulation controls">
+      <div class="filters-bar">
+        <div class="field" style="margin:0;">
+          <label for="f-category">Category</label>
+          <select id="f-category"></select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="f-urgency">Urgency</label>
+          <select id="f-urgency"></select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="f-status">Status</label>
+          <select id="f-status"></select>
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="f-from">From date</label>
+          <input id="f-from" type="date">
+        </div>
+        <div class="field" style="margin:0;">
+          <label for="f-to">To date</label>
+          <input id="f-to" type="date">
+        </div>
+        <div class="btn-row" style="margin:0;">
+          <button id="btn-clear-filters" class="btn" type="button" style="width:100%;">Clear filters</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="align-items:center;justify-content:space-between;margin-top:12px;">
+        <div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+          <label style="display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:0.88rem;cursor:pointer;">
+            <input id="chk-hotspots" type="checkbox"> Hotspots (150 m grid)
+          </label>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.86rem;">
+            Sort by:
+            <select id="sel-sort" style="width:auto;min-height:36px;padding:4px 8px;">
+              <option value="date-desc">Date (Newest first)</option>
+              <option value="date-asc">Date (Oldest first)</option>
+              <option value="urg-desc">Urgency (High to Low)</option>
+              <option value="urg-asc">Urgency (Low to High)</option>
+            </select>
+          </label>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;">
+          <button id="btn-simulate" class="btn btn-staff btn-sm" type="button">Simulate new report</button>
+          <label style="display:inline-flex;align-items:center;gap:6px;font-size:0.84rem;cursor:pointer;">
+            <input id="chk-autosim" type="checkbox"> Auto-simulate every 8 s
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <!-- Main Workspace: Map + Table on left, Detail Panel on right -->
+    <div class="staff-main">
+      <div>
+        <section class="card" aria-label="Live issue map">
+          <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+            <h2 style="margin:0;">Live Issue Map</h2>
+            <span id="map-count-label" class="small muted">0 markers shown</span>
+          </div>
+          <div class="map-wrap">
+            <div id="staff-map" class="map-box-staff" aria-label="Council staff issues map"></div>
+            <div class="map-offline-msg">Map tiles unavailable (offline). Markers still work.</div>
+          </div>
+          <div id="hotspot-legend" class="hotspot-legend" hidden>
+            <span><span class="legend-dot" style="background:rgba(220,38,38,0.45);border:2px solid #DC2626;"></span>Hotspot (≥ 3 reports in ~150 m cell)</span>
+            <span><span class="legend-dot" style="background:rgba(37,99,235,0.25);border:1px solid #2563EB;"></span>1–2 reports</span>
+            <span class="small">Illustrative client-side 150 m grid calculation (not BigQuery).</span>
+          </div>
+        </section>
+
+        <section class="card" aria-label="Reports list">
+          <h2>Reports Queue (<span id="queue-count">0</span>)</h2>
+          <div class="table-wrap">
+            <table class="report-table">
+              <thead>
+                <tr>
+                  <th>Reference</th>
+                  <th>Category</th>
+                  <th>Coordinates</th>
+                  <th>Urgency</th>
+                  <th>Status</th>
+                  <th>Supporters</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody id="reports-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+      <aside class="card" id="detail-panel" aria-label="Selected report details">
+        <h2>Report Details</h2>
+        <div id="detail-empty" class="muted">Select a report from the table or map to review and update its status.</div>
+        <div id="detail-body" hidden>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <strong id="d-id" style="font-size:1.1rem;"></strong>
+            <div id="d-chips"></div>
+          </div>
+          <p id="d-meta" class="small muted" style="margin:4px 0 10px;"></p>
+          <div id="d-thumb-wrap" hidden style="margin-bottom:10px;">
+            <img id="d-thumb" class="thumb-img" alt="Citizen uploaded report photo">
+          </div>
+          <p id="d-desc" style="margin:0 0 10px;"></p>
+          <div id="d-privacy-box" class="status-msg" style="margin:0 0 12px;"></div>
+
+          <div class="field">
+            <label for="d-team">Assign to team</label>
+            <select id="d-team"></select>
+          </div>
+          <div class="field">
+            <label for="d-note">Staff status note (saved to history)</label>
+            <textarea id="d-note" placeholder="Optional inspection or dispatch note..."></textarea>
+          </div>
+          <div class="btn-row">
+            <button id="btn-advance" class="btn btn-staff" type="button" style="width:100%;">Move to next status</button>
+          </div>
+          <div id="resolve-confirm" class="confirm-box" hidden role="alertdialog" aria-labelledby="resolve-confirm-title">
+            <p id="resolve-confirm-title" style="margin:0 0 8px;font-weight:700;">Confirm marking this report as Resolved?</p>
+            <p class="small" style="margin:0 0 8px;">Resolved is the final lifecycle step and cannot be undone in this workflow.</p>
+            <div class="btn-row" style="margin:0;">
+              <button id="btn-confirm-resolve" class="btn btn-danger btn-sm" type="button">Confirm Resolve</button>
+              <button id="btn-cancel-resolve" class="btn btn-sm" type="button">Cancel</button>
+            </div>
+          </div>
+
+          <h3 style="margin-top:16px;">Status History</h3>
+          <ul id="d-history" class="timeline"></ul>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <script src="./lib/leaflet/leaflet.js"></script>
+  <script src="./shared.js"></script>
+  <script src="./staff.js"></script>
+</body>
+</html>
