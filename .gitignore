@@ -6,6 +6,7 @@ screenshots/
 *.mp4
 *.webm
 *.png
+!lib/leaflet/images/*.png
 .env
 .env.*
 *credentials*
