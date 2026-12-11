@@ -25,9 +25,9 @@ This repository provides a complete, dependency-free, two-page web demonstration
 | Council KPIs, filters, queue, team assign, step-by-step update | Staff (`staff.html`) | Screen 13 — Staff Dashboard | **FR13** Staff dashboard | H5 Error Prevention; H4 Consistency |
 | Client-side 150 m grid hotspot overlay & legend | Staff (`staff.html` Hotspots) | Screen 14 — Hotspot Analytics | **FR14** Hotspot analytics | H8 Aesthetic & Minimalist Design |
 | *AI image classification* | *Not implemented here* | *Designed in Figma only* | *FR02 (out of scope)* | — |
-| *AR issue overlay* | *Not implemented here* | *Designed in Figma only* | *FR12 (out of scope)* | — |
+| AR availability check + map fallback | Citizen (`API Lab` Card 5) | Screen 12 — AR Discovery (planned) | **FR12** *(availability check only; AR not implemented here)* | H5 Error Prevention |
 
-> **Scope note:** **FR02 (AI image classification)** and **FR12 (AR view)** are designed in the Figma prototype and report, and are intentionally **not implemented or faked** in this web demo.
+> **Scope note:** **FR02 (AI image classification)** and **FR12 (AR discovery)** are designed in the Figma prototype and report, and are **not implemented or faked** in this web demo. The API Lab includes an honest WebXR availability check (`navigator.xr.isSessionSupported('immersive-ar')`) that falls back to the map view; full AR is planned for the Android beta with the ARCore Geospatial API.
 
 ---
 
@@ -47,6 +47,18 @@ Then open in Chrome or Edge:
 
 ### Option 2: GitHub Pages
 Open the published GitHub Pages URLs (served over HTTPS so Camera, Geolocation, and Web Speech work directly in the browser).
+
+---
+
+## Demo Mode (Scripted Presentation Walkthrough)
+
+Both pages include a collapsible **Demo mode** bar fixed at the bottom of the screen for live presentations:
+
+- **What it does:** Runs an automated, captioned end-to-end walkthrough (~60–75 seconds at `1x`) using a visible pointer, target highlight ring, typing animation, and step captions showing the **Standard API**, **FR number**, and **Nielsen heuristic**. Demo Mode exercises the exact same real handlers and storage paths as manual use.
+- **How to start:** Click **▶ Play citizen demo** on `index.html` or **▶ Play staff demo** on `staff.html`. Use **Pause / Resume**, **Next step**, **Stop**, and the **Speed** selector (`1x`, `1.5x`, `2x`). Ticking **Reset demo data first** (default ON) ensures a clean starting state.
+- **Honest simulation boundary:** Inside Demo Mode, camera capture (synthetic Canvas 2D road image), geolocation coordinates, and speech transcription are **simulated and explicitly labelled** so no browser permission popups interrupt a live presentation. To test the **real** Camera, Geolocation, Web Audio, Web Speech, and WebXR availability APIs, open the **API Lab** tab.
+- **Keyboard shortcuts (while playing):** `Space` pauses or resumes playback; `Esc` stops playback immediately and restores normal interaction.
+- **Two-window presentation tip:** Open `index.html` in Window 1 and `staff.html` in Window 2 of the **same browser** side by side. Play the Citizen demo first, watch the new High-urgency report arrive live on the Staff window (with `880 Hz × 3` tone and pulsing marker), then play the Staff demo and watch the live notification chime appear back on the Citizen window.
 
 ---
 
