@@ -1,0 +1,15 @@
+node_modules/
+test-results/
+playwright-report/
+screenshots/
+*.log
+*.mp4
+*.webm
+*.png
+.env
+.env.*
+*credentials*
+*secret*
+*token*
+.DS_Store
+Thumbs.db
