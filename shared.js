@@ -66,7 +66,7 @@
   }
 
   function defaultNotifs() {
-    return [{ id: 'n-seed-1', reportId: '#FMC-1044', status: 'In Progress', text: '#FMC-1044 is now In Progress', time: hoursAgo(3), read: false }];
+    return [{ id: 'n-seed-1', reportId: '#FMC-1044', status: 'In Progress', text: '#FMC-1044 is now In Progress', time: hoursAgo(3), read: true }];
   }
 
   function ensureSeeded() {
@@ -119,6 +119,13 @@
     if (!audioCtx) audioCtx = new Ctx();
     if (audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume().catch(function () {});
     return audioCtx;
+  }
+
+  function clearBanner() {
+    if (!bannerEl) bannerEl = document.getElementById('live-banner-box');
+    if (!bannerEl) return;
+    bannerEl.textContent = '';
+    bannerEl.className = 'banner-box hidden';
   }
 
   function showBanner(text, level) {
@@ -207,11 +214,27 @@
     return map;
   }
 
-  function makeUrgencyIcon(urgency, status, isNew) {
+  function makeUrgencyIcon(urgency, status, isNew, isSelected) {
     var resolved = status === 'Resolved', sz = resolved ? 14 : 20;
     var cls = 'fmc-pin fmc-pin-' + String(urgency || 'Low').toLowerCase() +
-      (resolved ? ' fmc-pin-resolved' : '') + (isNew ? ' fmc-pin-arrival' : '');
+      (resolved ? ' fmc-pin-resolved' : '') + (isNew ? ' fmc-pin-arrival' : '') +
+      (isSelected ? ' fmc-pin-selected' : '');
     return L.divIcon({ className: '', html: '<div class="' + cls + '"></div>', iconSize: [sz, sz], iconAnchor: [sz / 2, sz / 2] });
+  }
+
+  // Synthetic road photo on Canvas 2D for Demo Mode (labelled simulated)
+  function makeSyntheticRoadPhoto() {
+    var c = document.createElement('canvas'); c.width = 320; c.height = 200;
+    var g = c.getContext('2d');
+    g.fillStyle = '#475569'; g.fillRect(0, 0, 320, 200);
+    g.fillStyle = '#64748B'; g.fillRect(0, 0, 320, 34);
+    g.strokeStyle = '#F8FAFC'; g.lineWidth = 4; g.setLineDash([18, 12]);
+    g.beginPath(); g.moveTo(0, 100); g.lineTo(320, 100); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#1E293B'; g.beginPath(); g.ellipse(160, 118, 56, 26, -0.1, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = '#0F172A'; g.lineWidth = 3; g.stroke();
+    g.fillStyle = 'rgba(15,23,42,0.82)'; g.fillRect(10, 162, 210, 28);
+    g.fillStyle = '#FFFFFF'; g.font = 'bold 13px sans-serif'; g.fillText('Demo photo (simulated)', 20, 180);
+    return c.toDataURL('image/jpeg', 0.6);
   }
 
   function haversineMeters(lat1, lng1, lat2, lng2) {
@@ -255,6 +278,7 @@
     getReports: getReports, saveReports: saveReports, getNotifications: getNotifications,
     saveNotifications: saveNotifications, nextReportId: nextReportId, resetDemoData: resetDemoData,
     onSync: onSync, playUrgencyTone: playUrgencyTone, playChime: playChime, showBanner: showBanner,
+    clearBanner: clearBanner, unlockAudio: ensureAudioCtx, makeSyntheticRoadPhoto: makeSyntheticRoadPhoto,
     bindAudioControls: bindAudioControls, createMap: createMap, makeUrgencyIcon: makeUrgencyIcon,
     haversineMeters: haversineMeters, escapeHtml: escapeHtml, fmtTime: fmtTime,
     urgencyChip: urgencyChip, statusChip: statusChip, populateOrgHeader: populateOrgHeader

@@ -53,7 +53,7 @@
     filtered.forEach(function (r) {
       if (r.lat == null || r.lng == null) return;
       count++;
-      var m = L.marker([r.lat, r.lng], { icon: F.makeUrgencyIcon(r.urgency, r.status, !!flashIds[r.id]) });
+      var m = L.marker([r.lat, r.lng], { icon: F.makeUrgencyIcon(r.urgency, r.status, !!flashIds[r.id], r.id === selectedId) });
       m.bindTooltip(r.id + ' · ' + r.category + ' (' + r.urgency + ')');
       m.on('click', function () { selectReport(r.id, false); });
       m.addTo(markerLayer);
@@ -151,8 +151,11 @@
     }
     $('d-history').innerHTML = (report.history || []).map(function (h, i, arr) {
       var cls = i === arr.length - 1 ? 'current' : 'done';
-      return '<li class="' + cls + '"><div><strong>' + F.escapeHtml(h.status) + '</strong><div class="small muted">' +
-        F.escapeHtml(h.note || '') + '</div></div><span class="small muted">' + F.fmtTime(h.time) + '</span></li>';
+      var badge = h.type === 'citizen update' ? ' <span class="chip chip-med">Citizen update</span>' : '';
+      var img = h.thumbnail ? '<div style="margin-top:6px;"><img src="' + h.thumbnail + '" class="thumb-img" style="max-height:90px;" alt="Citizen update photo"></div>' : '';
+      return '<li class="' + cls + '"><div><strong>' + F.escapeHtml(h.status) + '</strong>' + badge +
+        '<div class="small muted">' + F.escapeHtml(h.note || '') + '</div>' + img +
+        '</div><span class="small muted">' + F.fmtTime(h.time) + '</span></li>';
     }).join('');
   }
 
@@ -212,6 +215,7 @@
 
   function renderAll() {
     var filtered = getFilteredReports();
+    if (selectedId && !filtered.some(function (r) { return r.id === selectedId; })) selectedId = null;
     renderKPIs(filtered);
     renderMapMarkers(filtered);
     renderHotspots(filtered);
@@ -267,13 +271,25 @@
       clearInterval(autoSimTimer);
       if ($('chk-autosim').checked) autoSimTimer = setInterval(simulateReport, 8000);
     });
-    $('btn-reset').addEventListener('click', function () {
-      F.resetDemoData(); knownReportIds = {};
+    function resetAllStaff(preserveFreshCitizen) {
+      var preserved = null;
+      if (preserveFreshCitizen) {
+        preserved = F.getReports().find(function (r) {
+          var m = String(r.id || '').match(/(\d+)$/);
+          return m && parseInt(m[1], 10) > 1048 && r.status === F.STATUS_LIFECYCLE[0];
+        }) || null;
+      }
+      F.resetDemoData();
+      if (preserved) { var list = F.getReports(); list.unshift(preserved); F.saveReports(list); }
+      knownReportIds = {};
       var seeded = F.getReports(); seeded.forEach(function (r) { knownReportIds[r.id] = true; });
       selectedId = seeded[0] ? seeded[0].id : null;
+      $('f-category').value = 'All'; $('f-urgency').value = 'All'; $('f-status').value = 'All';
+      $('f-from').value = ''; $('f-to').value = ''; $('chk-hotspots').checked = false;
       F.showBanner('Demo data reset to seeded SS15 Subang Jaya reports.', 'low');
       renderAll();
-    });
+    }
+    $('btn-reset').addEventListener('click', function () { resetAllStaff(false); });
 
     // Live cross-tab sync from Citizen app via storage event / BroadcastChannel
     F.onSync(function (key) {
@@ -284,6 +300,29 @@
       });
       renderAll();
     });
+
+    // Expose real hooks for Staff Demo Mode
+    window.FMC_STAFF = {
+      resetAll: resetAllStaff,
+      ensureIncomingDemoReport: function () {
+        var existing = F.getReports().find(function (r) {
+          var m = String(r.id || '').match(/(\d+)$/);
+          return m && parseInt(m[1], 10) > 1048 && r.status === F.STATUS_LIFECYCLE[0];
+        });
+        if (existing) { announceIncoming(existing); renderAll(); return existing.id; }
+        var reports = F.getReports(), id = F.nextReportId(reports), now = new Date().toISOString();
+        var rec = {
+          id: id, category: 'Pothole', urgency: 'High', privacy: 'Anonymous',
+          description: 'Deep pothole near SS15 main crossing causing traffic hazard.',
+          lat: 3.07625, lng: 101.58845, thumbnail: F.makeSyntheticRoadPhoto(),
+          status: F.STATUS_LIFECYCLE[0], assignedTeam: '', supporters: 1, createdAt: now,
+          history: [{ status: F.STATUS_LIFECYCLE[0], time: now, note: 'Report submitted by citizen.' }]
+        };
+        reports.unshift(rec); knownReportIds[rec.id] = true; F.saveReports(reports);
+        announceIncoming(rec); renderAll();
+        return rec.id;
+      }
+    };
   }
 
   document.addEventListener('DOMContentLoaded', init);

@@ -32,7 +32,7 @@
           <span class="switch-dot" aria-hidden="true"></span><span>Alert sounds</span>
         </button>
         <label class="vol-wrap" for="audio-volume">
-          <span>Vol</span>
+          <span>Volume</span>
           <input id="audio-volume" type="range" min="0" max="100" value="75" aria-label="Alert volume">
           <span id="audio-vol-label">75%</span>
         </label>
@@ -143,7 +143,7 @@
 
       <aside class="card" id="detail-panel" aria-label="Selected report details">
         <h2>Report Details</h2>
-        <div id="detail-empty" class="muted">Select a report from the table or map to review and update its status.</div>
+        <div id="detail-empty" class="muted">Select a report</div>
         <div id="detail-body" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
             <strong id="d-id" style="font-size:1.1rem;"></strong>
@@ -186,5 +186,7 @@
   <script src="./lib/leaflet/leaflet.js"></script>
   <script src="./shared.js"></script>
   <script src="./staff.js"></script>
+  <script src="./demo.js"></script>
+  <script src="./staff-demo-script.js"></script>
 </body>
 </html>
