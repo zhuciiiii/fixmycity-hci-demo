@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FixMyCity — Citizen App (HCI Demo)</title>
+  <link rel="stylesheet" href="./lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="logo-placeholder" data-org-short aria-label="Organisation placeholder logo">MBSJ</span>
+        <div>
+          <p class="brand-title">FixMyCity — <span data-org-full>Majlis Bandaraya Subang Jaya</span></p>
+          <p class="brand-sub"><span class="disclaimer-pill">Academic prototype, not official</span></p>
+        </div>
+      </div>
+      <nav class="top-nav" aria-label="Primary navigation">
+        <a class="nav-link active" href="./index.html" aria-current="page">Citizen app</a>
+        <a class="nav-link" href="./staff.html">Staff dashboard</a>
+      </nav>
+      <div class="audio-controls">
+        <button id="audio-switch" class="switch-btn" type="button" role="switch" aria-checked="true">
+          <span class="switch-dot" aria-hidden="true"></span><span>Alert sounds</span>
+        </button>
+        <label class="vol-wrap" for="audio-volume">
+          <span>Vol</span>
+          <input id="audio-volume" type="range" min="0" max="100" value="75" aria-label="Alert volume">
+          <span id="audio-vol-label">75%</span>
+        </label>
+        <button id="btn-reset" class="btn btn-sm" type="button">Reset demo data</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="live-banner" aria-live="polite" aria-atomic="true">
+    <div id="live-banner-box" class="banner-box hidden"></div>
+  </div>
+
+  <main class="container-citizen">
+    <div class="tabs" role="tablist" aria-label="Citizen app sections">
+      <button class="tab-btn" role="tab" id="tab-report" aria-selected="true" aria-controls="panel-report" data-tab="report">Report</button>
+      <button class="tab-btn" role="tab" id="tab-my" aria-selected="false" aria-controls="panel-my" data-tab="my">My Reports</button>
+      <button class="tab-btn" role="tab" id="tab-notifs" aria-selected="false" aria-controls="panel-notifs" data-tab="notifs">
+        Notifications <span id="notif-badge" class="badge-count" aria-label="Unread notifications">0</span>
+      </button>
+      <button class="tab-btn" role="tab" id="tab-lab" aria-selected="false" aria-controls="panel-lab" data-tab="lab">API Lab</button>
+    </div>
+
+    <!-- REPORT FLOW TAB -->
+    <section id="panel-report" class="panel" role="tabpanel" aria-labelledby="tab-report">
+      <div class="stepper" aria-label="Report steps">
+        <div class="step-pill active" data-step-ind="1">1. Photo</div>
+        <div class="step-pill" data-step-ind="2">2. Details</div>
+        <div class="step-pill" data-step-ind="3">3. Duplicates</div>
+        <div class="step-pill" data-step-ind="4">4. Review</div>
+      </div>
+
+      <!-- Step 1: Photo -->
+      <div id="step-1" class="card">
+        <h2>Step 1: Issue Photo (Optional)</h2>
+        <p class="muted">Capture a clear photo using the camera or upload an image file.</p>
+        <div class="camera-stage">
+          <video id="cam-video" playsinline autoplay muted hidden></video>
+          <canvas id="cam-canvas" hidden></canvas>
+        </div>
+        <div id="photo-preview-wrap" class="thumb-wrap" hidden>
+          <img id="photo-preview" class="thumb-img" alt="Captured issue thumbnail">
+          <span class="thumb-badge">New</span>
+        </div>
+        <div class="btn-row">
+          <button id="btn-take-photo" class="btn btn-primary" type="button">Take photo</button>
+          <button id="btn-capture" class="btn btn-primary" type="button" hidden>Capture</button>
+          <button id="btn-retake" class="btn" type="button" hidden>Retake</button>
+          <button id="btn-remove-photo" class="btn" type="button" hidden>Remove</button>
+        </div>
+        <div class="field" style="margin-top:12px;">
+          <label for="file-photo">Or choose / upload an image (fallback)</label>
+          <input id="file-photo" type="file" accept="image/*" capture="environment">
+        </div>
+        <div id="cam-status" class="status-msg" role="status">Camera idle. You may skip this step.</div>
+        <div class="btn-row">
+          <button id="btn-skip-photo" class="btn" type="button">Skip for now</button>
+          <button id="btn-step1-next" class="btn btn-primary" type="button">Next: Location &amp; Details</button>
+        </div>
+      </div>
+
+      <!-- Step 2: Location & Details -->
+      <div id="step-2" class="card" hidden>
+        <h2>Step 2: Location &amp; Details</h2>
+        <div class="field">
+          <label>Issue Location (tap map or drag pin)</label>
+          <div class="map-wrap">
+            <div id="report-map" class="map-box" aria-label="Location picker map"></div>
+            <div class="map-offline-msg">Map tiles unavailable (offline). Markers still work.</div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-locate" class="btn btn-primary" type="button">Use my current location</button>
+            <button id="btn-clear-pin" class="btn" type="button">Clear coordinates</button>
+          </div>
+          <div id="geo-status" class="status-msg" role="status">Pin at 3.07620, 101.58850 (manual default).</div>
+        </div>
+
+        <div class="field">
+          <label for="sel-category">Category</label>
+          <select id="sel-category"></select>
+        </div>
+
+        <div class="field">
+          <label>Urgency</label>
+          <div class="seg-group" id="urgency-group" role="group" aria-label="Select urgency">
+            <button type="button" class="seg-btn urg-low" data-urgency="Low">Low</button>
+            <button type="button" class="seg-btn urg-med active" data-urgency="Medium">Medium</button>
+            <button type="button" class="seg-btn urg-high" data-urgency="High">High</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Privacy</label>
+          <div class="seg-group" id="privacy-group" role="group" aria-label="Select privacy">
+            <button type="button" class="seg-btn active" data-privacy="Public">Public</button>
+            <button type="button" class="seg-btn" data-privacy="Anonymous">Anonymous</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="txt-desc">Description (type or dictate)</label>
+          <div class="speech-bar">
+            <button type="button" class="btn btn-sm" id="btn-mic">Start voice input</button>
+            <button type="button" class="btn btn-sm lang-btn btn-primary" data-lang="en-MY">EN</button>
+            <button type="button" class="btn btn-sm lang-btn" data-lang="ms-MY">BM</button>
+            <button type="button" class="btn btn-sm lang-btn" data-lang="zh-CN">中文</button>
+            <span id="speech-timer" class="small muted" hidden>Listening 00:00</span>
+          </div>
+          <textarea id="txt-desc" placeholder="Describe the issue (e.g., deep pothole near junction)..."></textarea>
+          <div id="speech-interim" class="small muted"></div>
+          <div id="speech-status" class="status-msg" role="status">Voice input ready (EN / BM / 中文).</div>
+          <p class="small muted" style="margin:6px 0 0;">Note: Chrome may send audio to the browser vendor's speech service.</p>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-step2-back" class="btn" type="button">Back</button>
+          <button id="btn-step2-next" class="btn btn-primary" type="button">Next: Duplicate Check</button>
+        </div>
+      </div>
+
+      <!-- Step 3: Duplicate Check -->
+      <div id="step-3" class="card" hidden>
+        <h2>Step 3: Duplicate Check (150 m radius)</h2>
+        <div id="dup-summary" class="status-msg" role="status">Checking nearby reports...</div>
+        <div id="dup-map-wrap" class="map-wrap" style="margin-top:10px;">
+          <div id="dup-map" class="map-box-sm" aria-label="Duplicate check radius map"></div>
+          <div class="map-offline-msg">Map tiles unavailable (offline). Markers still work.</div>
+        </div>
+        <div id="dup-list" style="margin-top:10px;"></div>
+        <div class="btn-row">
+          <button id="btn-step3-back" class="btn" type="button">Back</button>
+          <button id="btn-step3-next" class="btn btn-primary" type="button">This is different, continue</button>
+        </div>
+      </div>
+
+      <!-- Step 4: Review & Submit -->
+      <div id="step-4" class="card" hidden>
+        <h2>Step 4: Review &amp; Submit</h2>
+        <div id="review-body"></div>
+        <div class="btn-row">
+          <button id="btn-step4-back" class="btn" type="button">Back</button>
+          <button id="btn-submit-report" class="btn btn-primary" type="button">Submit report</button>
+        </div>
+      </div>
+
+      <!-- Submission / Support Confirmation -->
+      <div id="step-done" class="card" hidden>
+        <h2 id="done-title">Report Submitted</h2>
+        <p id="done-msg"></p>
+        <div class="btn-row">
+          <button id="btn-new-report" class="btn btn-primary" type="button">Submit another report</button>
+          <button id="btn-go-my" class="btn" type="button">View My Reports</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MY REPORTS TAB -->
+    <section id="panel-my" class="panel hidden" role="tabpanel" aria-labelledby="tab-my">
+      <div class="card">
+        <h2>My Reports &amp; Live Timeline</h2>
+        <div class="field">
+          <label for="my-status-filter">Filter by status</label>
+          <select id="my-status-filter"></select>
+        </div>
+        <div class="map-wrap" style="margin-bottom:10px;">
+          <div id="my-map" class="map-box-sm" aria-label="Selected report location map (non-interactive)"></div>
+          <div class="map-offline-msg">Map tiles unavailable (offline). Markers still work.</div>
+        </div>
+        <p id="my-map-caption" class="small muted" style="margin:0 0 8px;">Select a report below to view its location.</p>
+        <div id="my-reports-list"></div>
+      </div>
+    </section>
+
+    <!-- NOTIFICATIONS TAB -->
+    <section id="panel-notifs" class="panel hidden" role="tabpanel" aria-labelledby="tab-notifs">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <h2 style="margin:0;">Notifications</h2>
+          <button id="btn-mark-all-read" class="btn btn-sm" type="button">Mark all read</button>
+        </div>
+        <p class="muted small">Live updates appear here when council staff update a report status.</p>
+        <div id="notifs-list"></div>
+      </div>
+    </section>
+
+    <!-- API LAB TAB (Examiner Quick Evidence) -->
+    <section id="panel-lab" class="panel hidden" role="tabpanel" aria-labelledby="tab-lab">
+      <div class="card">
+        <h2>1. Web Audio API (Urgency Tones &amp; Chime)</h2>
+        <p class="muted small">Synthesised oscillator tones only — no audio files. Synced with header audio settings.</p>
+        <div class="audio-controls" style="margin-bottom:8px;">
+          <button id="lab-audio-switch" class="switch-btn" type="button" role="switch" aria-checked="true">
+            <span class="switch-dot" aria-hidden="true"></span><span>Alert sounds</span>
+          </button>
+          <label class="vol-wrap" for="lab-audio-volume">
+            <span>Vol</span>
+            <input id="lab-audio-volume" type="range" min="0" max="100" value="75" aria-label="Lab alert volume">
+            <span id="lab-audio-vol-label">75%</span>
+          </label>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-sm" id="lab-tone-low">Low (440 Hz × 1)</button>
+          <button type="button" class="btn btn-sm" id="lab-tone-med">Medium (660 Hz × 2)</button>
+          <button type="button" class="btn btn-sm" id="lab-tone-high">High (880 Hz × 3)</button>
+          <button type="button" class="btn btn-sm btn-primary" id="lab-tone-chime">Chime (523→784 Hz)</button>
+        </div>
+        <div id="lab-audio-status" class="status-msg" role="status">Click any button to synthesise a tone.</div>
+      </div>
+
+      <div class="card">
+        <h2>2. Geolocation API + Leaflet Map</h2>
+        <div class="map-wrap">
+          <div id="lab-geo-map" class="map-box-sm" aria-label="Geolocation lab map"></div>
+          <div class="map-offline-msg">Map tiles unavailable (offline). Markers still work.</div>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="lab-btn-geo">Get current location</button>
+        </div>
+        <div id="lab-geo-status" class="status-msg" role="status">Press button to read GPS coordinates and accuracy circle.</div>
+      </div>
+
+      <div class="card">
+        <h2>3. MediaDevices (Camera) + Canvas 2D</h2>
+        <div class="camera-stage">
+          <video id="lab-cam-video" playsinline autoplay muted hidden></video>
+          <canvas id="lab-cam-canvas" hidden></canvas>
+        </div>
+        <div id="lab-thumb-wrap" class="thumb-wrap" hidden>
+          <img id="lab-thumb" class="thumb-img" alt="API Lab captured thumbnail">
+          <span class="thumb-badge">Captured</span>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary btn-sm" id="lab-cam-start">Start camera</button>
+          <button type="button" class="btn btn-sm" id="lab-cam-cap" hidden>Capture</button>
+          <button type="button" class="btn btn-sm" id="lab-cam-stop" hidden>Stop</button>
+        </div>
+        <div id="lab-cam-status" class="status-msg" role="status">Camera idle.</div>
+      </div>
+
+      <div class="card">
+        <h2>4. Web Speech API (Voice Dictation)</h2>
+        <div class="speech-bar">
+          <button type="button" class="btn btn-primary btn-sm" id="lab-speech-btn">Start dictation</button>
+          <button type="button" class="btn btn-sm lab-lang-btn btn-primary" data-lang="en-MY">EN</button>
+          <button type="button" class="btn btn-sm lab-lang-btn" data-lang="ms-MY">BM</button>
+          <button type="button" class="btn btn-sm lab-lang-btn" data-lang="zh-CN">中文</button>
+        </div>
+        <textarea id="lab-speech-out" placeholder="Recognised speech appears here..." aria-label="Speech recognition output"></textarea>
+        <div id="lab-speech-status" class="status-msg" role="status">Idle. Chrome/Edge recommended; unsupported browsers fall back to typing.</div>
+        <p class="small muted" style="margin:6px 0 0;">Note: Chrome may send audio to the browser vendor's speech service.</p>
+      </div>
+    </section>
+  </main>
+
+  <script src="./lib/leaflet/leaflet.js"></script>
+  <script src="./shared.js"></script>
+  <script src="./citizen.js"></script>
+</body>
+</html>
